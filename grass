@@ -1,0 +1,113 @@
+import java.util.List;
+import java.util.Random;
+
+/**
+ * A unit of grass.
+ */
+public class Grass
+{
+    private static final Random rand = Randomizer.getRandom();
+
+    private Location location;
+    private Field field;
+
+    // Turns since last reproduction
+    private int reproductionCounter;
+
+    // Grass never ages and is only removed by fire or being eaten
+    private boolean alive;
+
+    public Grass(Field field, Location location)
+    {
+        alive = true;
+        this.field = field;
+        this.location = location;
+
+        // Randomize reproduction timing so grass doesn't reproduce in lockstep
+        reproductionCounter = rand.nextInt(2);
+    }
+
+    /**
+     * Called every simulation turn.
+     */
+    public void act(List<Grass> newGrass)
+    {
+        if(!alive)
+            return;
+
+        reproductionCounter++;
+
+        if(reproductionCounter >= 2)
+        {
+            reproduce(newGrass);
+            reproductionCounter = 0;
+        }
+    }
+
+    /**
+     * Reproduce every 2 turns.
+     */
+    private void reproduce(List<Grass> newGrass)
+    {
+        List<Location> possibleLocations =
+            field.adjacentLocations(location);
+
+        // Allow spreading into its own square
+        possibleLocations.add(location);
+
+        Location target =
+            possibleLocations.get(rand.nextInt(possibleLocations.size()));
+
+        // Maximum 10 vegetation units (Grass + Trees)
+        int vegetation =
+            field.getGrassCount(target) +
+            field.getTreeCount(target);
+
+        if(vegetation < 10)
+        {
+            newGrass.add(new Grass(field, target));
+        }
+    }
+
+    /**
+     * Fire event.
+     * 75% chance grass dies.
+     */
+    public void fire()
+    {
+        if(rand.nextDouble() < 0.75)
+        {
+            setDead();
+        }
+    }
+
+    /**
+     * Deer eats the grass.
+     */
+    public void eaten()
+    {
+        setDead();
+    }
+
+    public boolean isAlive()
+    {
+        return alive;
+    }
+
+    private void setDead()
+    {
+        alive = false;
+
+        if(location != null)
+        {
+            field.clear(location, this);
+            location = null;
+            field = null;
+        }
+    }
+
+    public Location getLocation()
+    {
+        return location;
+    }
+}
